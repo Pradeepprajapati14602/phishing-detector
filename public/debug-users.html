@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Creation Test & Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .users-list {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .user-item {
+            padding: 8px;
+            border-bottom: 1px solid #dee2e6;
+            margin-bottom: 5px;
+        }
+        .user-item:last-child {
+            border-bottom: none;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 User Creation Test & Debug Dashboard</h1>
+    
+    <!-- Create User Form -->
+    <div class="container">
+        <h2>Create New User</h2>
+        <form id="signupForm">
+            <div class="form-group">
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name" value="Test User" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" value="" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" value="password123" required>
+            </div>
+            <button type="submit">Create User</button>
+        </form>
+        <div id="signupResult"></div>
+    </div>
+
+    <!-- Database Actions -->
+    <div class="container">
+        <h2>Database Actions</h2>
+        <button onclick="fetchUsers()">🔍 Fetch All Users</button>
+        <button onclick="createTestUser()">➕ Create Test User</button>
+        <button onclick="clearResults()">🗑️ Clear Results</button>
+        <div id="actionsResult"></div>
+    </div>
+
+    <!-- Users List -->
+    <div class="container">
+        <h2>Current Users in Database</h2>
+        <div id="usersList">Click "Fetch All Users" to see current users...</div>
+    </div>
+
+    <!-- Debug Logs -->
+    <div class="container">
+        <h2>Debug Logs</h2>
+        <div id="debugLogs">
+            <p>Debug logs will appear here...</p>
+        </div>
+    </div>
+
+    <script>
+        // Generate random email for testing
+        function generateRandomEmail() {
+            const timestamp = Date.now();
+            const random = Math.floor(Math.random() * 1000);
+            return `test.${timestamp}.${random}@example.com`;
+        }
+
+        // Set random email on page load
+        document.getElementById('email').value = generateRandomEmail();
+
+        // Add debug logging
+        function addDebugLog(message, type = 'info') {
+            const debugLogs = document.getElementById('debugLogs');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.marginBottom = '5px';
+            logEntry.style.color = type === 'error' ? '#721c24' : type === 'success' ? '#155724' : '#495057';
+            logEntry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            debugLogs.appendChild(logEntry);
+            debugLogs.scrollTop = debugLogs.scrollHeight;
+        }
+
+        // Signup form handler
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const userData = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                password: formData.get('password')
+            };
+
+            addDebugLog(`Attempting to create user: ${userData.name} (${userData.email})`, 'info');
+            
+            try {
+                const response = await fetch('/api/auth/signup', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                const result = await response.json();
+                
+                const resultDiv = document.getElementById('signupResult');
+                if (response.ok) {
+                    resultDiv.innerHTML = `<div class="result success">
+                        <h4>✅ User Created Successfully!</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    addDebugLog(`✅ User created successfully: ${result.user?.email}`, 'success');
+                    // Auto-refresh users list
+                    setTimeout(() => fetchUsers(), 500);
+                    // Generate new email for next test
+                    document.getElementById('email').value = generateRandomEmail();
+                } else {
+                    resultDiv.innerHTML = `<div class="result error">
+                        <h4>❌ Error Creating User</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    addDebugLog(`❌ Error creating user: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                const resultDiv = document.getElementById('signupResult');
+                resultDiv.innerHTML = `<div class="result error">
+                    <h4>❌ Network Error</h4>
+                    <p>${error.message}</p>
+                </div>`;
+                addDebugLog(`❌ Network error: ${error.message}`, 'error');
+            }
+        });
+
+        // Fetch all users
+        async function fetchUsers() {
+            addDebugLog('Fetching all users from database...', 'info');
+            try {
+                const response = await fetch('/api/debug/users');
+                const result = await response.json();
+                
+                const usersList = document.getElementById('usersList');
+                const actionsResult = document.getElementById('actionsResult');
+                
+                if (response.ok) {
+                    usersList.innerHTML = `
+                        <div class="users-list">
+                            <h4>📊 Total Users: ${result.totalUsers}</h4>
+                            ${result.users.length === 0 ? 
+                                '<p>No users found in database.</p>' : 
+                                result.users.map(user => `
+                                    <div class="user-item">
+                                        <strong>ID:</strong> ${user.id}<br>
+                                        <strong>Name:</strong> ${user.name}<br>
+                                        <strong>Email:</strong> ${user.email}<br>
+                                        <strong>Created:</strong> ${new Date(user.createdAt).toLocaleString()}<br>
+                                        <strong>URL Checks:</strong> ${user._count.urlChecks}
+                                    </div>
+                                `).join('')
+                            }
+                        </div>
+                    `;
+                    
+                    actionsResult.innerHTML = `<div class="result success">
+                        <h4>✅ Users Fetched Successfully</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    
+                    addDebugLog(`✅ Fetched ${result.totalUsers} users successfully`, 'success');
+                } else {
+                    usersList.innerHTML = '<div class="result error">Failed to fetch users</div>';
+                    actionsResult.innerHTML = `<div class="result error">
+                        <h4>❌ Error Fetching Users</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    addDebugLog(`❌ Error fetching users: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addDebugLog(`❌ Network error while fetching users: ${error.message}`, 'error');
+            }
+        }
+
+        // Create test user
+        async function createTestUser() {
+            addDebugLog('Creating test user via debug API...', 'info');
+            try {
+                const response = await fetch('/api/debug/users', {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                
+                const actionsResult = document.getElementById('actionsResult');
+                if (response.ok) {
+                    actionsResult.innerHTML = `<div class="result success">
+                        <h4>✅ Test User Created Successfully</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    addDebugLog(`✅ Test user created: ${result.user?.email}`, 'success');
+                    // Auto-refresh users list
+                    setTimeout(() => fetchUsers(), 500);
+                } else {
+                    actionsResult.innerHTML = `<div class="result error">
+                        <h4>❌ Error Creating Test User</h4>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    </div>`;
+                    addDebugLog(`❌ Error creating test user: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addDebugLog(`❌ Network error while creating test user: ${error.message}`, 'error');
+            }
+        }
+
+        // Clear results
+        function clearResults() {
+            document.getElementById('signupResult').innerHTML = '';
+            document.getElementById('actionsResult').innerHTML = '';
+            document.getElementById('debugLogs').innerHTML = '<p>Debug logs cleared...</p>';
+            addDebugLog('Results cleared', 'info');
+        }
+
+        // Auto-fetch users on page load
+        window.onload = () => {
+            addDebugLog('Page loaded, initializing...', 'info');
+            fetchUsers();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String?
+  email         String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+
+  urlChecks     UrlCheck[]
+  reviews       Review[]
+  @@map("users")
+}
+
+model UrlCheck {
+  id              String   @id @default(cuid())
+  userId          String? 
+  user            User?    @relation(fields: [userId], references: [id])
+  url             String
+  normalizedDomain String
+  score           Int
+  verdict         String
+  features        Json
+  createdAt       DateTime @default(now())
+  reviews         Review[]
+
+  @@map("url_checks")
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  urlCheckId  String
+  urlCheck    UrlCheck @relation(fields: [urlCheckId], references: [id])
+  rating      Int
+  comment     String?
+  createdAt   DateTime @default(now())
+
+  @@map("reviews")
+}
+
+model TopBuzz {
+  id         Int      @id @default(autoincrement())
+  domain     String   @unique
+  hits       Int      @default(0)
+  lastSeen   DateTime @default(now())
+
+  @@map("top_buzz")
+}
